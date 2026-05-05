@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToDoアプリ</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    header {
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1a1a2e;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      background: #fff;
+      font-size: 15px;
+      color: #1a1a2e;
+      outline: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-area input::placeholder {
+      color: #b0b7c3;
+    }
+
+    .input-area input:focus {
+      border-color: #6c63ff;
+      box-shadow: 0 0 0 4px rgba(108,99,255,0.12);
+    }
+
+    .input-area button {
+      padding: 14px 22px;
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 22px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      line-height: 1;
+      box-shadow: 0 2px 8px rgba(108,99,255,0.3);
+    }
+
+    .input-area button:hover {
+      background: #574fd6;
+    }
+
+    .input-area button:active {
+      transform: scale(0.96);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filters button {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filters button.active {
+      background: #6c63ff;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(108,99,255,0.3);
+    }
+
+    .filters button:not(.active):hover {
+      border-color: #6c63ff;
+      color: #6c63ff;
+    }
+
+    .task-count {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-left: auto;
+      align-self: center;
+    }
+
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ── Todo item ── */
+    .todo-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #fff;
+      padding: 16px 18px;
+      border-radius: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      animation: slideIn 0.22s ease;
+      transition: opacity 0.2s, transform 0.18s, box-shadow 0.18s;
+    }
+
+    .todo-item.no-anim {
+      animation: none;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item.done {
+      opacity: 0.55;
+    }
+
+    /* ── Drag: source item ── */
+    .todo-item.is-dragging {
+      opacity: 0.3 !important;
+      transform: scale(0.97) !important;
+      box-shadow: none !important;
+    }
+
+    /* ── Drag: drop indicator lines ── */
+    .todo-item.drag-over-top::before,
+    .todo-item.drag-over-bottom::after {
+      content: '';
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      height: 3px;
+      background: #6c63ff;
+      border-radius: 3px;
+      animation: lineIn 0.12s ease;
+    }
+
+    .todo-item.drag-over-top::before  { top: -6px; }
+    .todo-item.drag-over-bottom::after { bottom: -6px; }
+
+    @keyframes lineIn {
+      from { opacity: 0; transform: scaleX(0.4); }
+      to   { opacity: 1; transform: scaleX(1); }
+    }
+
+    /* ── Check button ── */
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      border: 2px solid #d1d5db;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 13px;
+      color: transparent;
+    }
+
+    .todo-item.done .check-btn {
+      background: #6c63ff;
+      border-color: #6c63ff;
+      color: #fff;
+    }
+
+    .check-btn:hover {
+      border-color: #6c63ff;
+    }
+
+    /* ── Task text ── */
+    .todo-text {
+      flex: 1;
+      font-size: 15px;
+      color: #1a1a2e;
+      line-height: 1.5;
+      word-break: break-word;
+      transition: all 0.2s;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    /* ── Delete button ── */
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #d1d5db;
+      font-size: 18px;
+      line-height: 1;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s, opacity 0.2s;
+      opacity: 0;
+      flex-shrink: 0;
+    }
+
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      color: #ef4444;
+      background: #fef2f2;
+    }
+
+    /* ── Drag handle ── */
+    .drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      padding: 4px 3px;
+      border-radius: 6px;
+      cursor: grab;
+      color: #d1d5db;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: color 0.2s, background 0.2s, opacity 0.2s;
+      touch-action: none;
+    }
+
+    .todo-item:hover .drag-handle {
+      opacity: 1;
+    }
+
+    .drag-handle:hover {
+      color: #6c63ff;
+      background: #f0eeff;
+    }
+
+    .drag-handle:active,
+    body.is-dragging .drag-handle {
+      cursor: grabbing;
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      color: #b0b7c3;
+      font-size: 14px;
+      padding: 48px 0;
+    }
+
+    .empty span {
+      display: block;
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>✅ ToDo</h1>
+      <p>今日やることを整理しよう</p>
+    </header>
+
+    <div class="input-area">
+      <input type="text" id="taskInput" placeholder="タスクを入力..." maxlength="100">
+      <button id="addBtn" title="追加">＋</button>
+    </div>
+
+    <div class="filters">
+      <button class="active" data-filter="all">すべて</button>
+      <button data-filter="active">未完了</button>
+      <button data-filter="done">完了済み</button>
+      <span class="task-count" id="taskCount"></span>
+    </div>
+
+    <ul class="todo-list" id="todoList"></ul>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'todo_tasks';
+
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let filter = 'all';
+    let dragSrcId = null;
+    let isDraggingFromHandle = false;
+    let skipAnimation = false;
+
+    const taskInput = document.getElementById('taskInput');
+    const addBtn    = document.getElementById('addBtn');
+    const todoList  = document.getElementById('todoList');
+    const taskCount = document.getElementById('taskCount');
+    const filterBtns = document.querySelectorAll('.filters button[data-filter]');
+
+    // Reset handle flag on any mouseup (covers click-without-drag)
+    document.addEventListener('mouseup', () => { isDraggingFromHandle = false; });
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function clearDragOver() {
+      todoList.querySelectorAll('.todo-item').forEach(el => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function reorderTasks(srcId, targetId, position) {
+      const srcIdx = tasks.findIndex(t => t.id === srcId);
+      const tgtIdx = tasks.findIndex(t => t.id === targetId);
+      if (srcIdx === -1 || tgtIdx === -1 || srcIdx === tgtIdx) return;
+
+      const next = [...tasks];
+      const [moved] = next.splice(srcIdx, 1);
+      const newTgt = next.findIndex(t => t.id === targetId);
+      next.splice(position === 'before' ? newTgt : newTgt + 1, 0, moved);
+
+      tasks = next;
+      skipAnimation = true;
+      save();
+      render();
+      skipAnimation = false;
+    }
+
+    function render() {
+      const filtered = tasks.filter(t => {
+        if (filter === 'active') return !t.done;
+        if (filter === 'done')   return t.done;
+        return true;
+      });
+
+      const remaining = tasks.filter(t => !t.done).length;
+      taskCount.textContent = `残り ${remaining} 件`;
+
+      todoList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        todoList.innerHTML = `
+          <div class="empty">
+            <span>${filter === 'done' ? '🎉' : '📋'}</span>
+            ${filter === 'done' ? '完了済みのタスクはありません' : 'タスクがありません'}
+          </div>`;
+        return;
+      }
+
+      filtered.forEach(task => {
+        const li = document.createElement('li');
+        li.className = [
+          'todo-item',
+          task.done ? 'done' : '',
+          skipAnimation ? 'no-anim' : ''
+        ].filter(Boolean).join(' ');
+        li.dataset.id = task.id;
+        li.draggable = true;
+
+        li.innerHTML = `
+          <button class="check-btn" title="${task.done ? '未完了に戻す' : '完了にする'}">✓</button>
+          <span class="todo-text">${escapeHtml(task.text)}</span>
+          <button class="delete-btn" title="削除">✕</button>
+          <button class="drag-handle" title="ドラッグして並び替え" aria-label="並び替え">
+            <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor">
+              <circle cx="4" cy="3"  r="1.6"/>
+              <circle cx="10" cy="3"  r="1.6"/>
+              <circle cx="4" cy="9"  r="1.6"/>
+              <circle cx="10" cy="9"  r="1.6"/>
+              <circle cx="4" cy="15" r="1.6"/>
+              <circle cx="10" cy="15" r="1.6"/>
+            </svg>
+          </button>
+        `;
+
+        const handle = li.querySelector('.drag-handle');
+
+        handle.addEventListener('mousedown', () => { isDraggingFromHandle = true; });
+
+        li.addEventListener('dragstart', e => {
+          if (!isDraggingFromHandle) { e.preventDefault(); return; }
+          dragSrcId = task.id;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(task.id));
+          document.body.classList.add('is-dragging');
+          // defer so the ghost renders before we change style
+          requestAnimationFrame(() => li.classList.add('is-dragging'));
+        });
+
+        li.addEventListener('dragend', () => {
+          li.classList.remove('is-dragging');
+          document.body.classList.remove('is-dragging');
+          isDraggingFromHandle = false;
+          dragSrcId = null;
+          clearDragOver();
+        });
+
+        li.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (!dragSrcId || task.id === dragSrcId) return;
+          e.dataTransfer.dropEffect = 'move';
+
+          const { top, height } = li.getBoundingClientRect();
+          const isTop = e.clientY < top + height / 2;
+          clearDragOver();
+          li.classList.add(isTop ? 'drag-over-top' : 'drag-over-bottom');
+        });
+
+        li.addEventListener('dragleave', e => {
+          if (!li.contains(e.relatedTarget)) {
+            li.classList.remove('drag-over-top', 'drag-over-bottom');
+          }
+        });
+
+        li.addEventListener('drop', e => {
+          e.preventDefault();
+          if (!dragSrcId || task.id === dragSrcId) return;
+          clearDragOver();
+
+          const { top, height } = li.getBoundingClientRect();
+          const position = e.clientY < top + height / 2 ? 'before' : 'after';
+          reorderTasks(dragSrcId, task.id, position);
+        });
+
+        li.querySelector('.check-btn').addEventListener('click', () => toggle(task.id));
+        li.querySelector('.delete-btn').addEventListener('click', () => remove(task.id));
+
+        todoList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.unshift({ id: Date.now(), text, done: false });
+      taskInput.value = '';
+      save();
+      render();
+      taskInput.focus();
+    }
+
+    function toggle(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+      save();
+      render();
+    }
+
+    function remove(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      save();
+      render();
+    }
+
+    addBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
